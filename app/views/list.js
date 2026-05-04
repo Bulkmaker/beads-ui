@@ -7,6 +7,65 @@ import { debug } from '../utils/logging.js';
 import { statusLabel } from '../utils/status.js';
 import { createIssueRowRenderer } from './issue-row.js';
 
+/**
+ * Flatten a list of issues into [{issue, depth}] rows where every issue
+ * appears under its first listed parent (children = items that depend on
+ * the parent). Children come from `children_ids` which the server populates
+ * when `dependent_count > 0`. Items not reachable as children stay at root.
+ *
+ * Cycle-safe via `visited` set. Depth caps at 4 to keep indentation sane.
+ *
+ * @param {Array<{ id: string, children_ids?: string[] } & Record<string, unknown>>} list
+ * @returns {Array<{ issue: any, depth: number }>}
+ */
+function buildTreeRows(list) {
+  const by_id = new Map(list.map((it) => [String(it.id), it]));
+  /** @type {Set<string>} */
+  const placed = new Set();
+
+  /** @type {Array<{ issue: any, depth: number }>} */
+  const out = [];
+  /**
+   * @param {any} item
+   * @param {number} depth
+   * @param {Set<string>} visited
+   */
+  function emit(item, depth, visited) {
+    const id = String(item.id);
+    if (placed.has(id) || visited.has(id)) return;
+    placed.add(id);
+    out.push({ issue: item, depth: Math.min(depth, 4) });
+    const child_ids = Array.isArray(item.children_ids) ? item.children_ids : [];
+    for (const cid of child_ids) {
+      const child = by_id.get(String(cid));
+      if (!child) continue; // child filtered out / belongs to other workspace
+      const next_visited = new Set(visited);
+      next_visited.add(id);
+      emit(child, depth + 1, next_visited);
+    }
+  }
+  // First pass: emit at root all items not referenced as someone's child
+  // within the current list. They become tree roots.
+  /** @type {Set<string>} */
+  const referenced_as_child = new Set();
+  for (const it of list) {
+    const cids = Array.isArray(/** @type {any} */ (it).children_ids)
+      ? /** @type {any} */ (it).children_ids
+      : [];
+    for (const cid of cids) referenced_as_child.add(String(cid));
+  }
+  for (const it of list) {
+    if (!referenced_as_child.has(String(it.id))) {
+      emit(it, 0, new Set());
+    }
+  }
+  // Catch-all: any item not yet placed (cycle or split graph) — emit at root
+  for (const it of list) {
+    if (!placed.has(String(it.id))) emit(it, 0, new Set());
+  }
+  return out;
+}
+
 // List view implementation; requires a transport send function.
 
 /**
@@ -230,6 +289,13 @@ export function createListView(
       filtered = filtered.slice().sort(cmpClosedDesc);
     }
 
+    // Build a tree-flattened ordering: a parent comes first, then its children
+    // (which depend on it) indented one level. A child appears under its first
+    // parent only — when the same issue is depended on by multiple parents,
+    // it shows under the first parent in `filtered` and is suppressed from
+    // root level. This gives "main task → blocked sub-tasks" branches.
+    const tree_rows = buildTreeRows(filtered);
+
     return html`
       <div class="panel__header">
         <div class="filter-dropdown ${status_dropdown_open ? 'is-open' : ''}">
@@ -315,7 +381,9 @@ export function createListView(
                   </tr>
                 </thead>
                 <tbody role="rowgroup">
-                  ${filtered.map((it) => row_renderer(it))}
+                  ${tree_rows.map(({ issue, depth }) =>
+                    row_renderer(issue, depth)
+                  )}
                 </tbody>
               </table>
             </div>`}

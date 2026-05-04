@@ -406,6 +406,20 @@ a {
   max-width: 100%;
 }
 
+/* Tree-grouped list: child rows visually nest under their parent. */
+.issue-row.is-child {
+  background-color: color-mix(in srgb, var(--surface, #fff) 96%, var(--text, #000));
+}
+.issue-row.is-child .title-cell {
+  font-weight: 400;
+}
+.tree-marker {
+  display: inline-block;
+  margin-right: 4px;
+  color: var(--text-muted, #888);
+  font-family: ui-monospace, monospace;
+}
+
 /* Details view */
 .editable {
   position: relative;

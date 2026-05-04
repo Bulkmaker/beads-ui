@@ -136,24 +136,28 @@ export function createIssueRowRenderer(options) {
 
   /**
    * @param {IssueRowData} it
+   * @param {number} [depth] - Nesting level for tree-grouped lists; 0 = root.
    */
-  function rowTemplate(it) {
+  function rowTemplate(it, depth = 0) {
     const cur_status = String(it.status || 'open');
     const cur_prio = String(it.priority ?? 2);
     const is_selected = get_selected_id() === it.id;
+    const tree_indent = depth > 0 ? `padding-left: ${depth * 18}px` : '';
+    const tree_marker = depth > 0
+      ? html`<span class="tree-marker" aria-hidden="true">└─ </span>`
+      : '';
     return html`<tr
       role="row"
-      class="${row_class} ${is_selected ? 'selected' : ''}"
+      class="${row_class} ${is_selected ? 'selected' : ''} ${depth > 0 ? 'is-child' : ''}"
       data-issue-id=${it.id}
+      data-depth=${String(depth)}
       @click=${makeRowClick(it.id)}
     >
       <td role="gridcell">${createTypeBadge(it.issue_type)}</td>
       <td role="gridcell" class="mono">${createIssueIdRenderer(it.id)}</td>
       <td role="gridcell">
-        <span
-          class="title-cell text-truncate"
-          title=${it.title || ''}
-          >${it.title || ''}</span
+        <span class="title-cell text-truncate" style=${tree_indent} title=${it.title || ''}
+          >${tree_marker}${it.title || ''}</span
         >
       </td>
       <td role="gridcell">

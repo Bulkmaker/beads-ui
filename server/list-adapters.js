@@ -197,7 +197,22 @@ export async function fetchListForSubscription(spec, options = {}) {
       });
     }
 
-    const items = normalizeIssueList(raw);
+    let items = normalizeIssueList(raw);
+
+    // Enrich list views with child IDs (issues that depend_on this one).
+    // Powers the tree/grouped view in the client. Only runs for list types
+    // where it's useful — skip detail and epics-summary fetches.
+    const tree_capable_types = new Set([
+      'all-issues',
+      'in-progress-issues',
+      'ready-issues',
+      'blocked-issues',
+      'closed-issues'
+    ]);
+    if (tree_capable_types.has(String(spec.type))) {
+      items = await enrichWithChildren(items, options.cwd);
+    }
+
     return { ok: true, items };
   } catch (err) {
     log('bd invocation failed for %o (args=%o): %o', spec, args, err);
@@ -210,6 +225,52 @@ export async function fetchListForSubscription(spec, options = {}) {
       }
     };
   }
+}
+
+/**
+ * For each issue with `dependent_count > 0`, fetch its dependents (children)
+ * via `bd dep list <id> --direction=up --json` in parallel, and attach the
+ * resulting child IDs as `children_ids` on the issue.
+ *
+ * Errors per-issue are swallowed (tree-view degrades gracefully to flat).
+ *
+ * @param {Array<Record<string, any>>} items
+ * @param {string|undefined} cwd
+ * @returns {Promise<Array<Record<string, any>>>}
+ */
+async function enrichWithChildren(items, cwd) {
+  const candidates = items.filter(
+    (it) => Number(it && it.dependent_count) > 0 && typeof it.id === 'string'
+  );
+  if (candidates.length === 0) return items;
+
+  const pairs = await Promise.all(
+    candidates.map(async (it) => {
+      try {
+        const res = await runBdJson(
+          ['dep', 'list', String(it.id), '--direction=up', '--json'],
+          { cwd }
+        );
+        if (!res || res.code !== 0 || !Array.isArray(res.stdoutJson)) {
+          return [String(it.id), []];
+        }
+        const ids = res.stdoutJson
+          .map((c) => (c && typeof c === 'object' ? String(c.id || '') : ''))
+          .filter((s) => s.length > 0);
+        return [String(it.id), ids];
+      } catch {
+        return [String(it.id), []];
+      }
+    })
+  );
+  /** @type {Map<string, string[]>} */
+  const byParent = new Map(/** @type {[string, string[]][]} */ (pairs));
+
+  return items.map((it) => {
+    if (!it || typeof it.id !== 'string') return it;
+    const ids = byParent.get(it.id);
+    return ids && ids.length ? { ...it, children_ids: ids } : it;
+  });
 }
 
 /**
