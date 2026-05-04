@@ -228,9 +228,14 @@ export async function fetchListForSubscription(spec, options = {}) {
 }
 
 /**
- * For each issue with `dependent_count > 0`, fetch its dependents (children)
- * via `bd dep list <id> --direction=up --json` in parallel, and attach the
- * resulting child IDs as `children_ids` on the issue.
+ * For each issue with `dependency_count > 0`, fetch what it depends on
+ * (its blockers — work that must complete first) via
+ * `bd dep list <id> --direction=down --json` in parallel, and attach the
+ * resulting IDs as `children_ids` on the issue.
+ *
+ * Mental model in the tree-view: the issue at root is the "main task",
+ * the indented rows below are the work that must be finished before the
+ * root can close. Branches grow downward = "needs to happen first".
  *
  * Errors per-issue are swallowed (tree-view degrades gracefully to flat).
  *
@@ -240,7 +245,7 @@ export async function fetchListForSubscription(spec, options = {}) {
  */
 async function enrichWithChildren(items, cwd) {
   const candidates = items.filter(
-    (it) => Number(it && it.dependent_count) > 0 && typeof it.id === 'string'
+    (it) => Number(it && it.dependency_count) > 0 && typeof it.id === 'string'
   );
   if (candidates.length === 0) return items;
 
@@ -248,29 +253,67 @@ async function enrichWithChildren(items, cwd) {
     candidates.map(async (it) => {
       try {
         const res = await runBdJson(
-          ['dep', 'list', String(it.id), '--direction=up', '--json'],
+          ['dep', 'list', String(it.id), '--direction=down', '--json'],
           { cwd }
         );
         if (!res || res.code !== 0 || !Array.isArray(res.stdoutJson)) {
-          return [String(it.id), []];
+          return [String(it.id), [], []];
         }
-        const ids = res.stdoutJson
-          .map((c) => (c && typeof c === 'object' ? String(c.id || '') : ''))
-          .filter((s) => s.length > 0);
-        return [String(it.id), ids];
+        const children = res.stdoutJson.filter(
+          (c) => c && typeof c === 'object' && typeof c.id === 'string'
+        );
+        const ids = children.map((c) => String(c.id));
+        return [String(it.id), ids, children];
       } catch {
-        return [String(it.id), []];
+        return [String(it.id), [], []];
       }
     })
   );
   /** @type {Map<string, string[]>} */
-  const byParent = new Map(/** @type {[string, string[]][]} */ (pairs));
+  const byParent = new Map(
+    /** @type {[string, string[]][]} */ (pairs.map((p) => [p[0], p[1]]))
+  );
+  // Collect every child datum so closed/filtered children can still render
+  // as placeholder rows under their parent in the tree-view.
+  /** @type {Map<string, Record<string, any>>} */
+  const childData = new Map();
+  for (const [, , children] of pairs) {
+    for (const c of /** @type {any[]} */ (children || [])) {
+      if (c && typeof c.id === 'string' && !childData.has(c.id)) {
+        childData.set(c.id, c);
+      }
+    }
+  }
 
-  return items.map((it) => {
+  const enriched = items.map((it) => {
     if (!it || typeof it.id !== 'string') return it;
     const ids = byParent.get(it.id);
     return ids && ids.length ? { ...it, children_ids: ids } : it;
   });
+
+  // Append placeholder entries for child issues that aren't already in the
+  // visible list (e.g., closed). Marked with `_placeholder: true` so the
+  // client can render them muted.
+  const visible_ids = new Set(enriched.map((it) => String(it.id)));
+  const placeholders = [];
+  for (const [cid, c] of childData) {
+    if (visible_ids.has(cid)) continue;
+    placeholders.push({
+      id: cid,
+      title: c.title || '',
+      status: c.status || 'closed',
+      priority: typeof c.priority === 'number' ? c.priority : 2,
+      issue_type: c.issue_type || 'task',
+      assignee: c.assignee || '',
+      created_at: c.created_at || 0,
+      updated_at: c.updated_at || 0,
+      closed_at: c.closed_at ?? null,
+      dependency_count: 0,
+      dependent_count: 0,
+      _placeholder: true
+    });
+  }
+  return enriched.concat(placeholders);
 }
 
 /**

@@ -406,9 +406,11 @@ a {
   max-width: 100%;
 }
 
-/* Tree-grouped list: child rows visually nest under their parent. */
+/* Tree-grouped list: child rows visually nest under their parent.
+   Tint is theme-aware (4% of currentColor over the row bg) so it works
+   in light and dark without hardcoded fallbacks. */
 .issue-row.is-child {
-  background-color: color-mix(in srgb, var(--surface, #fff) 96%, var(--text, #000));
+  background-color: color-mix(in srgb, transparent 96%, currentColor 4%);
 }
 .issue-row.is-child .title-cell {
   font-weight: 400;
@@ -416,8 +418,17 @@ a {
 .tree-marker {
   display: inline-block;
   margin-right: 4px;
-  color: var(--text-muted, #888);
+  opacity: 0.55;
   font-family: ui-monospace, monospace;
+}
+
+/* Placeholder children: deps pulled in but filtered out (e.g. closed).
+   Render dim with strikethrough title so the full picture is visible. */
+.issue-row.is-placeholder {
+  opacity: 0.55;
+}
+.issue-row.is-placeholder .title-cell {
+  text-decoration: line-through;
 }
 
 /* Details view */

@@ -45,7 +45,8 @@ function buildTreeRows(list) {
     }
   }
   // First pass: emit at root all items not referenced as someone's child
-  // within the current list. They become tree roots.
+  // within the current list. They become tree roots. Placeholder items
+  // (closed deps pulled in just to populate child rows) never become roots.
   /** @type {Set<string>} */
   const referenced_as_child = new Set();
   for (const it of list) {
@@ -55,12 +56,14 @@ function buildTreeRows(list) {
     for (const cid of cids) referenced_as_child.add(String(cid));
   }
   for (const it of list) {
+    if (/** @type {any} */ (it)._placeholder) continue;
     if (!referenced_as_child.has(String(it.id))) {
       emit(it, 0, new Set());
     }
   }
-  // Catch-all: any item not yet placed (cycle or split graph) — emit at root
+  // Catch-all: any non-placeholder item not yet placed (cycle or split graph)
   for (const it of list) {
+    if (/** @type {any} */ (it)._placeholder) continue;
     if (!placed.has(String(it.id))) emit(it, 0, new Set());
   }
   return out;

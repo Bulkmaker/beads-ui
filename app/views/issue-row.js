@@ -146,9 +146,10 @@ export function createIssueRowRenderer(options) {
     const tree_marker = depth > 0
       ? html`<span class="tree-marker" aria-hidden="true">└─ </span>`
       : '';
+    const is_placeholder = Boolean(/** @type {any} */ (it)._placeholder);
     return html`<tr
       role="row"
-      class="${row_class} ${is_selected ? 'selected' : ''} ${depth > 0 ? 'is-child' : ''}"
+      class="${row_class} ${is_selected ? 'selected' : ''} ${depth > 0 ? 'is-child' : ''} ${is_placeholder ? 'is-placeholder' : ''}"
       data-issue-id=${it.id}
       data-depth=${String(depth)}
       @click=${makeRowClick(it.id)}
