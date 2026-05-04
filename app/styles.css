@@ -399,6 +399,54 @@ a {
   text-overflow: ellipsis;
 }
 
+/* Group-label pill rendered before the title in the issue list. Compact
+   uppercase tag — picks up its accent color from a per-label class so the
+   eye finds groups at a glance. */
+.label-pill {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  line-height: 1.4;
+  background: color-mix(in srgb, transparent 78%, currentColor 22%);
+  color: color-mix(in srgb, currentColor 80%, transparent);
+}
+.label-pill--bug {
+  background: color-mix(in srgb, transparent 75%, #e74c3c 25%);
+  color: #c0392b;
+}
+.label-pill--code {
+  background: color-mix(in srgb, transparent 75%, #3498db 25%);
+  color: #2575b3;
+}
+.label-pill--ui {
+  background: color-mix(in srgb, transparent 75%, #9b59b6 25%);
+  color: #7d3c98;
+}
+.label-pill--infra {
+  background: color-mix(in srgb, transparent 75%, #f39c12 25%);
+  color: #b9770e;
+}
+.label-pill--content {
+  background: color-mix(in srgb, transparent 75%, #16a085 25%);
+  color: #117864;
+}
+.label-pill--tooling {
+  background: color-mix(in srgb, transparent 75%, #95a5a6 25%);
+  color: #7b8b8c;
+}
+html[data-theme='dark'] .label-pill--bug { color: #ff8a7a; }
+html[data-theme='dark'] .label-pill--code { color: #5dade2; }
+html[data-theme='dark'] .label-pill--ui { color: #c8a2d8; }
+html[data-theme='dark'] .label-pill--infra { color: #f5b041; }
+html[data-theme='dark'] .label-pill--content { color: #48c9b0; }
+html[data-theme='dark'] .label-pill--tooling { color: #b6c2c4; }
+
 /* Quick toggle checkbox in list toolbar (e.g. "Show completed") */
 .filter-toggle {
   display: inline-flex;

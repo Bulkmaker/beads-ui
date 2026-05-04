@@ -1,4 +1,5 @@
 import { html } from 'lit-html';
+import { primaryGroupLabel } from '../data/sort.js';
 import { createIssueIdRenderer } from '../utils/issue-id-renderer.js';
 import { emojiForPriority } from '../utils/priority-badge.js';
 import { priority_levels } from '../utils/priority.js';
@@ -158,9 +159,13 @@ export function createIssueRowRenderer(options) {
       <td role="gridcell">${createTypeBadge(it.issue_type)}</td>
       <td role="gridcell" class="mono">${createIssueIdRenderer(it.id)}</td>
       <td role="gridcell">
-        <span class="title-cell text-truncate" style=${tree_indent} title=${it.title || ''}
-          >${tree_marker}${it.title || ''}</span
-        >
+        <span class="title-cell text-truncate" style=${tree_indent} title=${it.title || ''}>
+          ${tree_marker}${depth === 0 && primaryGroupLabel(it)
+            ? html`<span class="label-pill label-pill--${primaryGroupLabel(it)}"
+                >${primaryGroupLabel(it)}</span
+              >`
+            : ''}${it.title || ''}
+        </span>
       </td>
       <td role="gridcell">
         <select

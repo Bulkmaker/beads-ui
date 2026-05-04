@@ -1,6 +1,6 @@
 import { html, render } from 'lit-html';
 import { createListSelectors } from '../data/list-selectors.js';
-import { cmpClosedDesc } from '../data/sort.js';
+import { cmpClosedDesc, cmpGroupThenPriority } from '../data/sort.js';
 import { ISSUE_TYPES, typeLabel } from '../utils/issue-type.js';
 import { issueHashFor } from '../utils/issue-url.js';
 import { debug } from '../utils/logging.js';
@@ -314,9 +314,14 @@ export function createListView(
         type_filters.includes(String(it.issue_type || ''))
       );
     }
-    // Sorting: closed list is a special case → sort by closed_at desc only
+    // Sorting: closed list is a special case → sort by closed_at desc only.
+    // Default: group by primary label (bug → code → ui → infra → content →
+    // tooling), priority within group. Tree-flatten preserves children
+    // under their parent regardless of the parent's group.
     if (status_filters.length === 1 && status_filters[0] === 'closed') {
       filtered = filtered.slice().sort(cmpClosedDesc);
+    } else {
+      filtered = filtered.slice().sort(cmpGroupThenPriority);
     }
 
     // Build a tree-flattened ordering: a parent comes first, then its children
