@@ -118,8 +118,8 @@ export function createEpicsView(
                   ? html`<div class="muted">No issues found</div>`
                   : html`<table class="table">
                       <colgroup>
-                        <col style="width: 100px" />
-                        <col style="width: 120px" />
+                        <col style="width: 90px" />
+                        <col style="width: 110px" />
                         <col />
                         <col style="width: 120px" />
                         <col style="width: 160px" />
@@ -127,8 +127,8 @@ export function createEpicsView(
                       </colgroup>
                       <thead>
                         <tr>
-                          <th>ID</th>
                           <th>Type</th>
+                          <th>ID</th>
                           <th>Title</th>
                           <th>Status</th>
                           <th>Assignee</th>

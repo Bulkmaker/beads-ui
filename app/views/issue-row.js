@@ -147,9 +147,15 @@ export function createIssueRowRenderer(options) {
       data-issue-id=${it.id}
       @click=${makeRowClick(it.id)}
     >
-      <td role="gridcell" class="mono">${createIssueIdRenderer(it.id)}</td>
       <td role="gridcell">${createTypeBadge(it.issue_type)}</td>
-      <td role="gridcell">${editableText(it.id, 'title', it.title || '')}</td>
+      <td role="gridcell" class="mono">${createIssueIdRenderer(it.id)}</td>
+      <td role="gridcell">
+        <span
+          class="title-cell text-truncate"
+          title=${it.title || ''}
+          >${it.title || ''}</span
+        >
+      </td>
       <td role="gridcell">
         <select
           class="badge-select badge--status is-${cur_status}"

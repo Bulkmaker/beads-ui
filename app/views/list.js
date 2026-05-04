@@ -295,8 +295,8 @@ export function createListView(
                 aria-colcount="6"
               >
                 <colgroup>
-                  <col style="width: 100px" />
-                  <col style="width: 120px" />
+                  <col style="width: 90px" />
+                  <col style="width: 110px" />
                   <col />
                   <col style="width: 120px" />
                   <col style="width: 160px" />
@@ -305,8 +305,8 @@ export function createListView(
                 </colgroup>
                 <thead>
                   <tr role="row">
-                    <th role="columnheader">ID</th>
                     <th role="columnheader">Type</th>
+                    <th role="columnheader">ID</th>
                     <th role="columnheader">Title</th>
                     <th role="columnheader">Status</th>
                     <th role="columnheader">Assignee</th>

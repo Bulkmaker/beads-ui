@@ -1,17 +1,32 @@
 /**
+ * Strip the leading dot-segment from a project-prefixed id when present.
+ * `taurusdom.ru-1v3` → `ru-1v3`. `proj-1v3` (no dot) → unchanged.
+ * Same-project lists feel less crowded; clipboard still gets the full id.
+ *
+ * @param {string} id
+ * @returns {string}
+ */
+export function shortDisplayId(id) {
+  return String(id).replace(/^[^.\-]+\./, '');
+}
+
+/**
  * Create a reusable, copy-to-clipboard issue ID renderer.
  * Looks like the current inline ID (monospace `#123`) but acts as a button
  * that copies the full, prefixed ID (e.g., `UI-123`) when activated.
  * Shows transient "Copied" feedback and then restores the ID.
  *
  * @param {string} id - Full issue id including the prefix (e.g., "UI-123").
- * @param {{ class_name?: string, duration_ms?: number }} [opts]
+ * @param {{ class_name?: string, duration_ms?: number, short_display?: boolean }} [opts]
  * @returns {HTMLButtonElement}
  */
 export function createIssueIdRenderer(id, opts) {
   /** @type {number} */
   const duration =
     typeof opts?.duration_ms === 'number' ? opts.duration_ms : 1200;
+  /** When true, display id without the leading `<project>.` segment. Default true. */
+  const short = opts?.short_display !== false;
+  const display = short ? shortDisplayId(id) : id;
   /** @type {HTMLButtonElement} */
   const btn = document.createElement('button');
   // Visual: match inline ID look; keep it neutral and text-like
@@ -19,9 +34,9 @@ export function createIssueIdRenderer(id, opts) {
     (opts?.class_name ? opts.class_name + ' ' : '') + 'mono id-copy';
   btn.type = 'button';
   btn.setAttribute('aria-live', 'polite');
-  btn.setAttribute('title', 'Copy issue ID');
+  btn.setAttribute('title', `Copy issue ID — ${id}`);
   btn.setAttribute('aria-label', `Copy issue ID ${id}`);
-  btn.textContent = id;
+  btn.textContent = display;
 
   /** Copy handler with feedback. */
   async function doCopy() {
@@ -59,7 +74,7 @@ export function createIssueIdRenderer(id, opts) {
         btn.setAttribute('aria-label', 'Copied');
         setTimeout(
           () => {
-            btn.textContent = id;
+            btn.textContent = display;
             btn.setAttribute('aria-label', oldAria);
           },
           Math.max(80, duration)
