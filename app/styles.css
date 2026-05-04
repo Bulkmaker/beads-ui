@@ -399,6 +399,25 @@ a {
   text-overflow: ellipsis;
 }
 
+/* Quick toggle checkbox in list toolbar (e.g. "Show completed") */
+.filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 13px;
+  color: var(--text-muted, #666);
+  white-space: nowrap;
+}
+.filter-toggle input[type='checkbox'] {
+  cursor: pointer;
+}
+.filter-toggle:has(input:checked) {
+  color: var(--text, #000);
+}
+
 /* Issue list: title cell — open on click, hint via cursor */
 .issue-row .title-cell {
   cursor: pointer;

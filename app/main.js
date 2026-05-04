@@ -679,6 +679,7 @@ export function bootstrap(root_element) {
      */
     function computeIssuesSpec(filters) {
       const st = String(filters?.status || 'all');
+      const include_closed = Boolean(filters?.include_closed);
       if (st === 'ready') {
         return { type: 'ready-issues' };
       }
@@ -688,8 +689,11 @@ export function bootstrap(root_element) {
       if (st === 'closed') {
         return { type: 'closed-issues' };
       }
-      // "all" and "open" map to all-issues; client filters apply locally
-      return { type: 'all-issues' };
+      // "all" and "open" map to all-issues; client filters apply locally.
+      // include_closed merges closed beads into the same view via `bd list --all`.
+      return include_closed
+        ? { type: 'all-issues', params: { include_closed: true } }
+        : { type: 'all-issues' };
     }
 
     /** @type {string|null} */

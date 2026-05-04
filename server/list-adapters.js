@@ -14,7 +14,10 @@ export function mapSubscriptionToBdArgs(spec) {
   const t = String(spec.type);
   switch (t) {
     case 'all-issues': {
-      return ['list', '--json', '--tree=false'];
+      const include_closed = Boolean(spec.params?.include_closed);
+      return include_closed
+        ? ['list', '--json', '--tree=false', '--all']
+        : ['list', '--json', '--tree=false'];
     }
     case 'epics': {
       return ['epic', 'status', '--json'];
@@ -259,8 +262,15 @@ async function enrichWithChildren(items, cwd) {
         if (!res || res.code !== 0 || !Array.isArray(res.stdoutJson)) {
           return [String(it.id), [], []];
         }
+        // Only "blocks"-type deps are real work-blocking children.
+        // `parent-child` (epic membership), `tracks` (convoy), `discovered-from`
+        // are structural — leave them out of the tree-grouped view.
         const children = res.stdoutJson.filter(
-          (c) => c && typeof c === 'object' && typeof c.id === 'string'
+          (c) =>
+            c &&
+            typeof c === 'object' &&
+            typeof c.id === 'string' &&
+            (c.dependency_type === 'blocks' || !c.dependency_type)
         );
         const ids = children.map((c) => String(c.id));
         return [String(it.id), ids, children];

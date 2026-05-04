@@ -110,6 +110,7 @@ export function createListView(
   /** @type {any} */ (void _subscriptions);
   /** @type {string[]} */
   let status_filters = [];
+  let include_closed = false;
   /** @type {string} */
   let search_text = '';
   /** @type {Issue[]} */
@@ -160,6 +161,18 @@ export function createListView(
     getSelectedId: () => selected_id,
     row_class: 'issue-row'
   });
+
+  /**
+   * Toggle "show completed" — switches subscription to include closed issues.
+   */
+  const toggleIncludeClosed = async () => {
+    include_closed = !include_closed;
+    log('include_closed -> %o', include_closed);
+    if (store) {
+      store.setState({ filters: { include_closed } });
+    }
+    doRender();
+  };
 
   /**
    * Toggle a status filter chip.
@@ -257,6 +270,7 @@ export function createListView(
     if (s && s.filters && typeof s.filters === 'object') {
       status_filters = normalizeStatusFilter(s.filters.status);
       search_text = s.filters.search || '';
+      include_closed = Boolean(s.filters.include_closed);
       type_filters = normalizeTypeFilter(s.filters.type);
     }
   }
@@ -350,6 +364,17 @@ export function createListView(
           @input=${onSearchInput}
           .value=${search_text}
         />
+        <label
+          class="filter-toggle"
+          title="Включить завершённые задачи в список"
+        >
+          <input
+            type="checkbox"
+            .checked=${include_closed}
+            @change=${toggleIncludeClosed}
+          />
+          <span>Завершённые</span>
+        </label>
       </div>
       <div class="panel__body" id="list-root">
         ${filtered.length === 0
