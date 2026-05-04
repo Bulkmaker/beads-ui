@@ -450,6 +450,22 @@ a {
   text-decoration: line-through;
 }
 
+/* Closed rows in the main list: pale green wash + muted text so completed
+   work fades into the background but stays readable when needed. Two-step
+   tint: a translucent green fill plus a subtle left border so the row reads
+   as "done" at a glance in both light and dark themes. */
+.issue-row.is-closed-row:not(.is-placeholder) {
+  background-color: color-mix(in srgb, transparent 80%, #2ecc71 20%);
+  box-shadow: inset 3px 0 0 color-mix(in srgb, transparent 40%, #2ecc71 60%);
+}
+.issue-row.is-closed-row:not(.is-placeholder) td {
+  opacity: 0.78;
+}
+.issue-row.is-closed-row:not(.is-placeholder) .title-cell {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+
 /* Details view */
 .editable {
   position: relative;

@@ -147,9 +147,10 @@ export function createIssueRowRenderer(options) {
       ? html`<span class="tree-marker" aria-hidden="true">└─ </span>`
       : '';
     const is_placeholder = Boolean(/** @type {any} */ (it)._placeholder);
+    const is_closed = cur_status === 'closed';
     return html`<tr
       role="row"
-      class="${row_class} ${is_selected ? 'selected' : ''} ${depth > 0 ? 'is-child' : ''} ${is_placeholder ? 'is-placeholder' : ''}"
+      class="${row_class} ${is_selected ? 'selected' : ''} ${depth > 0 ? 'is-child' : ''} ${is_placeholder ? 'is-placeholder' : ''} ${is_closed ? 'is-closed-row' : ''}"
       data-issue-id=${it.id}
       data-depth=${String(depth)}
       @click=${makeRowClick(it.id)}
