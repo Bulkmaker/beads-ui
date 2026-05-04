@@ -8,7 +8,7 @@ import { debug } from './utils/logging.js';
  */
 
 /**
- * @typedef {{ status: StatusFilter, search: string, type: string }} Filters
+ * @typedef {{ status: StatusFilter, search: string, type: string, include_closed?: boolean }} Filters
  */
 
 /**
@@ -57,7 +57,8 @@ export function createStore(initial = {}) {
       status: initial.filters?.status ?? 'all',
       search: initial.filters?.search ?? '',
       type:
-        typeof initial.filters?.type === 'string' ? initial.filters?.type : ''
+        typeof initial.filters?.type === 'string' ? initial.filters?.type : '',
+      include_closed: Boolean(initial.filters?.include_closed)
     },
     board: {
       closed_filter:
@@ -123,6 +124,8 @@ export function createStore(initial = {}) {
         next.filters.status === state.filters.status &&
         next.filters.search === state.filters.search &&
         next.filters.type === state.filters.type &&
+        Boolean(next.filters.include_closed) ===
+          Boolean(state.filters.include_closed) &&
         next.board.closed_filter === state.board.closed_filter &&
         !workspace_changed
       ) {

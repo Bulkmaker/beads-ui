@@ -97,6 +97,12 @@ export function validateSubscribeListPayload(payload) {
     } else {
       params = undefined;
     }
+  } else if (type === 'all-issues') {
+    if (params && 'include_closed' in params) {
+      params = { include_closed: Boolean(params.include_closed) };
+    } else {
+      params = undefined;
+    }
   } else {
     // Other types do not accept params
     if (params && Object.keys(params).length > 0) {
