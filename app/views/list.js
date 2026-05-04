@@ -163,7 +163,9 @@ export function createListView(
   });
 
   /**
-   * Toggle "show completed" — switches subscription to include closed issues.
+   * Toggle "show completed" — pure client-side filter. Server always returns
+   * the full set (open + closed + deferred); we just hide closed rows when
+   * the toggle is off. Re-subscription would cost 1-3s of bd CLI work.
    */
   const toggleIncludeClosed = async () => {
     include_closed = !include_closed;
@@ -283,6 +285,17 @@ export function createListView(
    */
   function template() {
     let filtered = issues_cache;
+    // Client-side "Show completed" toggle: hide closed rows unless the
+    // user has explicitly asked to see them. Placeholder children of an
+    // open parent are exempt — those still render under their parent
+    // because buildTreeRows pulls them in regardless of this flag.
+    if (!include_closed) {
+      filtered = filtered.filter(
+        (it) =>
+          /** @type {any} */ (it)._placeholder ||
+          String(it.status || '') !== 'closed'
+      );
+    }
     if (status_filters.length > 0 && !status_filters.includes('ready')) {
       filtered = filtered.filter((it) =>
         status_filters.includes(String(it.status || ''))

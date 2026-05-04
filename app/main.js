@@ -679,7 +679,6 @@ export function bootstrap(root_element) {
      */
     function computeIssuesSpec(filters) {
       const st = String(filters?.status || 'all');
-      const include_closed = Boolean(filters?.include_closed);
       if (st === 'ready') {
         return { type: 'ready-issues' };
       }
@@ -689,11 +688,11 @@ export function bootstrap(root_element) {
       if (st === 'closed') {
         return { type: 'closed-issues' };
       }
-      // "all" and "open" map to all-issues; client filters apply locally.
-      // include_closed merges closed beads into the same view via `bd list --all`.
-      return include_closed
-        ? { type: 'all-issues', params: { include_closed: true } }
-        : { type: 'all-issues' };
+      // "all" and "open" map to all-issues; the server returns the full set
+      // (open + closed + deferred) and the client filters by status locally.
+      // The "Show completed" toggle is therefore a client-side flag — no
+      // re-subscription, no extra bd round-trip.
+      return { type: 'all-issues' };
     }
 
     /** @type {string|null} */

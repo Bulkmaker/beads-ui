@@ -14,10 +14,11 @@ export function mapSubscriptionToBdArgs(spec) {
   const t = String(spec.type);
   switch (t) {
     case 'all-issues': {
-      const include_closed = Boolean(spec.params?.include_closed);
-      return include_closed
-        ? ['list', '--json', '--tree=false', '--all']
-        : ['list', '--json', '--tree=false'];
+      // Always fetch the full set (open + closed + deferred). The client
+      // filters by status locally — toggling the "Show completed" UI control
+      // is instant instead of triggering a 1-3s round-trip through bd CLI
+      // and the dependents-enrichment pass.
+      return ['list', '--json', '--tree=false', '--all'];
     }
     case 'epics': {
       return ['epic', 'status', '--json'];
